@@ -1,6 +1,8 @@
 import type {
   AnalyticsResponse,
   ChampionAnalyticsResponse,
+  MatchDetailResponse,
+  MatchHistoryResponse,
   MatchupGuide,
   MatchupResponse,
   MetaResponse,
@@ -124,6 +126,34 @@ export const api = {
       pending_count: number;
       reviewed_count: number;
     }>(`/api/reviews?${qs.toString()}`);
+  },
+
+  getMatches: (params: {
+    champion_id: number | null;
+    role: string;
+    queue_ids: string;
+    puuids: string[];
+    result?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }) => {
+    const qs = new URLSearchParams({ queue_ids: params.queue_ids });
+    if (params.champion_id !== null) qs.set("champion_id", String(params.champion_id));
+    if (params.role && params.role !== "ALL") qs.set("role", params.role);
+    if (params.puuids.length > 0) qs.set("puuids", params.puuids.join(","));
+    if (params.result && params.result !== "ALL") qs.set("result", params.result);
+    if (params.search && params.search.trim()) qs.set("search", params.search.trim());
+    if (params.limit !== undefined) qs.set("limit", String(params.limit));
+    if (params.offset !== undefined) qs.set("offset", String(params.offset));
+    return request<MatchHistoryResponse>(`/api/matches?${qs.toString()}`);
+  },
+
+  getMatchDetail: (matchId: string, puuid?: string) => {
+    const qs = new URLSearchParams();
+    if (puuid) qs.set("puuid", puuid);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<MatchDetailResponse>(`/api/matches/${encodeURIComponent(matchId)}/detail${suffix}`);
   },
 
   getScoreboard: (matchId: string) =>

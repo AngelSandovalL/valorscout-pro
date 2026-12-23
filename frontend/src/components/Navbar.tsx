@@ -1,6 +1,6 @@
-import { BarChart3, BookOpen, ClipboardCheck, Crosshair, KeyRound, RefreshCw, Shield } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardCheck, Crosshair, History, KeyRound, RefreshCw, Shield } from "lucide-react";
 
-export type AppTab = "guide" | "champion" | "reviews" | "analytics";
+export type AppTab = "guide" | "history" | "champion" | "reviews" | "analytics";
 
 interface NavbarProps {
   activeTab: AppTab;
@@ -27,6 +27,7 @@ export function Navbar({
 }: NavbarProps) {
   const navItems: { id: AppTab; label: string; icon: typeof BookOpen; badge?: number }[] = [
     { id: "guide", label: "Matchup Guide", icon: BookOpen },
+    { id: "history", label: "Match History", icon: History },
     { id: "champion", label: "Champion Lab", icon: Crosshair },
     { id: "reviews", label: "Review Queue", icon: ClipboardCheck, badge: pendingCount },
     { id: "analytics", label: "Climb Analytics", icon: BarChart3 },

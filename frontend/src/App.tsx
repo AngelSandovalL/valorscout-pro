@@ -3,6 +3,7 @@ import { api } from "./api";
 import { AnalyticsTab } from "./components/AnalyticsTab";
 import { ChampionAnalyticsTab } from "./components/ChampionAnalyticsTab";
 import { FilterBar } from "./components/FilterBar";
+import { MatchHistoryTab } from "./components/MatchHistoryTab";
 import { MatchupGuideTab } from "./components/MatchupGuideTab";
 import { Navbar, type AppTab } from "./components/Navbar";
 import { ReviewQueueTab } from "./components/ReviewQueueTab";
@@ -85,6 +86,7 @@ export default function App() {
   };
 
   const handleTabChange = (tab: AppTab) => {
+    const prevTab = activeTab;
     setActiveTab(tab);
     if (tab === "guide" || tab === "champion") {
       if (tab === "guide" && myRole === "ALL") setMyRole("TOP");
@@ -92,6 +94,9 @@ export default function App() {
         const quinn = meta.champions.find((c) => c.name.toLowerCase() === "quinn");
         setMyChampionId(quinn ? quinn.champion_id : meta.champions[0].champion_id);
       }
+    } else if (tab === "history" && prevTab === "guide") {
+      setMyChampionId(null);
+      setMyRole("ALL");
     }
   };
 
@@ -174,6 +179,22 @@ export default function App() {
                   showToast(msg);
                   loadMeta();
                 }}
+              />
+            )}
+
+            {activeTab === "history" && (
+              <MatchHistoryTab
+                myChampionId={myChampionId}
+                myRole={myRole}
+                queueIds={queueIds}
+                selectedPuuids={selectedPuuids}
+                refreshToken={refreshToken}
+                onResetFilters={() => {
+                  setMyChampionId(null);
+                  setMyRole("ALL");
+                }}
+                onJumpToMatchup={handleJumpToMatchup}
+                onJumpToChampion={handleJumpToChampion}
               />
             )}
 

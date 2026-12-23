@@ -432,3 +432,123 @@ export interface ChampionAnalyticsResponse {
   }[];
   recent_matches: TrackedMatch[];
 }
+
+export interface MatchHistoryResponse {
+  matches: TrackedMatch[];
+  total: number;
+  has_more: boolean;
+  summary: {
+    games: number;
+    wins: number;
+    losses: number;
+    win_rate_pct: number | null;
+    avg_kda: number | null;
+    avg_impact_score: number | null;
+    avg_gold_diff_14: number | null;
+  };
+}
+
+export interface SummonerSpellIcon {
+  id: number;
+  name: string;
+  icon_url: string;
+}
+
+export interface DetailParticipant extends ScoreboardParticipant {
+  participant_id: number;
+  is_current_player: boolean;
+  champion_id: number;
+  damage_to_turrets: number;
+  control_wards_bought: number;
+  wards_placed: number;
+  wards_killed: number;
+  time_ccing_others: number;
+  heal_shield_allies: number;
+  keystone_name?: string | null;
+  keystone_icon_url?: string | null;
+  secondary_tree_name?: string | null;
+  secondary_tree_icon_url?: string | null;
+  summoners: SummonerSpellIcon[];
+  items: MatchItem[];
+}
+
+export interface TeamSummary {
+  team_id: number;
+  win: number;
+  is_my_team: boolean;
+  kills: number;
+  deaths: number;
+  assists: number;
+  gold: number;
+  damage: number;
+  objectives: {
+    baron?: number;
+    dragon?: number;
+    herald?: number;
+    grubs?: number;
+    tower?: number;
+    inhibitor?: number;
+  };
+}
+
+export interface MatchDetailResponse {
+  match: TrackedMatch & {
+    summoners?: SummonerSpellIcon[];
+    keystone_icon_url?: string | null;
+    control_wards_bought?: number | null;
+  };
+  teams: TeamSummary[];
+  participants: DetailParticipant[];
+  runes: {
+    primary_tree: { id: number; name: string; icon_url: string } | null;
+    secondary_tree: { id: number; name: string; icon_url: string } | null;
+    primary: { rune_id: number; name: string; icon_url?: string | null; is_keystone: boolean }[];
+    secondary: { rune_id: number; name: string; icon_url?: string | null; is_keystone: boolean }[];
+  };
+  player_highlights: {
+    effective_heal_shield: number;
+    save_ally_from_death: number;
+    immobilize_and_kill: number;
+    vision_per_min: number;
+    wards_placed: number;
+    wards_killed: number;
+    control_wards_bought: number;
+    turret_plates: number;
+    time_ccing_others: number;
+    damage_taken_pct: number;
+    skillshots_dodged: number;
+    surrender: boolean;
+  };
+  gold_timeline: {
+    minute: number;
+    my_team_gold: number;
+    enemy_team_gold: number;
+    gold_diff: number;
+    my_gold: number;
+    opp_gold: number | null;
+    lane_gold_diff: number | null;
+  }[];
+  peak_lead: { gold_diff: number; minute: number } | null;
+  worst_deficit: { gold_diff: number; minute: number } | null;
+  build_timeline: {
+    timestamp_ms: number;
+    minute: number;
+    time_str: string;
+    item_id: number;
+    name: string;
+    icon_url?: string | null;
+    gold_total: number;
+    is_core: boolean;
+  }[];
+  events_timeline: {
+    timestamp_ms: number;
+    time_str: string;
+    kind: "OBJECTIVE" | "BUILDING" | "KILL" | "DEATH" | "ASSIST";
+    side: "MY" | "ENEMY";
+    summary: string;
+    killer_champ?: string | null;
+    victim_champ?: string | null;
+    assists: string[];
+    shutdown_bounty: number;
+  }[];
+}

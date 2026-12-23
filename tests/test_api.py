@@ -63,6 +63,42 @@ def test_fastapi_endpoints_end_to_end(tmp_path: Path):
     assert sb.status_code == 200
     assert len(sb.json()["participants"]) == 10
 
+    # Match History list + Forensic Detail
+    hist = client.get("/api/matches", params={"limit": 10, "offset": 0})
+    assert hist.status_code == 200
+    h_data = hist.json()
+    assert h_data["total"] == 18
+    assert len(h_data["matches"]) == 10
+    assert h_data["has_more"] is True
+    assert h_data["summary"]["games"] == 18
+    assert len(h_data["matches"][0]["items"]) > 0
+
+    hist_wins = client.get("/api/matches", params={"result": "WIN"})
+    assert hist_wins.status_code == 200
+    assert all(m["win"] == 1 for m in hist_wins.json()["matches"])
+
+    hist_search = client.get("/api/matches", params={"search": "Darius"})
+    assert hist_search.status_code == 200
+    assert hist_search.json()["total"] >= 1
+
+    detail = client.get(
+        f"/api/matches/{first['match_id']}/detail",
+        params={"puuid": first["puuid"]},
+    )
+    assert detail.status_code == 200
+    d_data = detail.json()
+    assert d_data["match"]["match_id"] == first["match_id"]
+    assert len(d_data["participants"]) == 10
+    assert len(d_data["teams"]) == 2
+    assert any(p["is_current_player"] for p in d_data["participants"])
+    assert "player_highlights" in d_data
+    assert "gold_timeline" in d_data
+    assert "build_timeline" in d_data
+    assert "events_timeline" in d_data
+
+    missing = client.get("/api/matches/NON_EXISTENT_MATCH/detail")
+    assert missing.status_code == 404
+
     submit = client.post(
         "/api/reviews",
         json={

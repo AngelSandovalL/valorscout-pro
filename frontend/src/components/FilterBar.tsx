@@ -132,8 +132,9 @@ export function FilterBar({
           </div>
         </div>
 
-        {/* Account filter bar on Champion Lab & Climb Analytics only */}
-        {(activeTab === "champion" || activeTab === "analytics") && activeAccounts.length > 0 && (
+        {/* Account filter bar on Match History, Champion Lab & Climb Analytics */}
+        {(activeTab === "history" || activeTab === "champion" || activeTab === "analytics") &&
+          activeAccounts.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-2.5">
             <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <Users className="h-3.5 w-3.5 text-slate-500" />

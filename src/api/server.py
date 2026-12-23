@@ -43,6 +43,8 @@ from src.db.repository import (
     get_db_stats,
     get_item_map,
     get_latest_ranks_df,
+    get_match_detail,
+    get_match_history,
     get_match_scoreboard,
     get_matches_for_review,
     get_matchup_best_setups,
@@ -378,6 +380,50 @@ def create_app(db_path: Path = DEFAULT_DB_PATH) -> FastAPI:
             "pending_count": pending_count,
             "reviewed_count": reviewed_count,
         }
+
+    @app.get("/api/matches")
+    def list_matches(
+        champion_id: int | None = Query(default=None),
+        role: str | None = Query(default=None),
+        queue_ids: str | None = Query(default=None),
+        puuids: str | None = Query(default=None),
+        result: str | None = Query(default=None),
+        search: str | None = Query(default=None),
+        limit: int = Query(default=30, ge=1, le=100),
+        offset: int = Query(default=0, ge=0),
+    ) -> dict[str, Any]:
+        qids = _parse_queue_ids(queue_ids)
+        puuid_list = [p.strip() for p in puuids.split(",") if p.strip()] if puuids else None
+        with get_connection(db_path) as conn:
+            res = get_match_history(
+                conn,
+                champion_id=champion_id,
+                role=role,
+                queue_ids=qids,
+                puuids=puuid_list,
+                result=result,
+                search=search,
+                limit=limit,
+                offset=offset,
+            )
+            item_map = get_item_map(conn)
+        return {
+            "matches": _enrich_match_items(res["matches"], item_map),
+            "total": res["total"],
+            "has_more": res["has_more"],
+            "summary": res["summary"],
+        }
+
+    @app.get("/api/matches/{match_id}/detail")
+    def match_detail(
+        match_id: str,
+        puuid: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        with get_connection(db_path) as conn:
+            detail = get_match_detail(conn, match_id=match_id, puuid=puuid)
+        if not detail:
+            raise HTTPException(status_code=404, detail="Match not found.")
+        return detail
 
     @app.get("/api/matches/{match_id}/scoreboard")
     def match_scoreboard(match_id: str) -> dict[str, Any]:
