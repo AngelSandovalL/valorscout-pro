@@ -127,7 +127,7 @@ def test_fastapi_endpoints_end_to_end(tmp_path: Path):
     assert len(a_data["champion_breakdown"]) >= 3
     assert len(a_data["champion_matrix"]) >= 3
     assert a_data["champion_breakdown"][0]["mastery_score"] is not None
-    assert a_data["champion_matrix"][0]["quadrant"] in {"Core", "Infravalorado", "Inflado", "Cortar"}
+    assert a_data["champion_matrix"][0]["quadrant"] in {"Core", "Underrated", "Inflated", "Drop"}
     assert 0.0 <= a_data["champion_matrix"][0]["deserved_wr"] <= 100.0
     assert len(a_data["latest_ranks"]) >= 2
 

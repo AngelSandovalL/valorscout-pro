@@ -13,11 +13,29 @@ import type { MetaResponse } from "./types";
 export default function App() {
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>("guide");
-  const [myChampionId, setMyChampionId] = useState<number | null>(null);
-  const [myRole, setMyRole] = useState<string>("TOP");
+
+  // Single-champion tab filters (Matchup Guide & Champion Lab)
+  const [focusedChampionId, setFocusedChampionId] = useState<number | null>(null);
+  const [focusedRole, setFocusedRole] = useState<string>("TOP");
+  const [focusedQueueIds, setFocusedQueueIds] = useState<string>("ALL");
   const [enemyChampionId, setEnemyChampionId] = useState<number | null>(null);
-  const [queueIds, setQueueIds] = useState<string>("ALL");
+
+  // Global tab filters (Match History, Review Queue & Climb Analytics) — default to All
+  const [globalChampionId, setGlobalChampionId] = useState<number | null>(null);
+  const [globalRole, setGlobalRole] = useState<string>("ALL");
+  const [globalQueueIds, setGlobalQueueIds] = useState<string>("ALL");
+
   const [selectedPuuids, setSelectedPuuids] = useState<string[]>([]);
+
+  const isGlobalTab =
+    activeTab === "history" || activeTab === "reviews" || activeTab === "analytics";
+  const myChampionId = isGlobalTab ? globalChampionId : focusedChampionId;
+  const myRole = isGlobalTab ? globalRole : focusedRole;
+  const queueIds = isGlobalTab ? globalQueueIds : focusedQueueIds;
+
+  const setMyChampionId = isGlobalTab ? setGlobalChampionId : setFocusedChampionId;
+  const setMyRole = isGlobalTab ? setGlobalRole : setFocusedRole;
+  const setQueueIds = isGlobalTab ? setGlobalQueueIds : setFocusedQueueIds;
 
   const [refreshCount, setRefreshCount] = useState<number>(20);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,7 +61,7 @@ export default function App() {
         res.accounts.filter((a) => a.is_active === 1).map((a) => a.puuid)
       );
       setSelectedPuuids((prev) => prev.filter((p) => activePuuids.has(p)));
-      setMyChampionId((prev) => {
+      setFocusedChampionId((prev) => {
         if (prev !== null) return prev;
         const quinn = res.champions.find((c) => c.name.toLowerCase() === "quinn");
         return quinn ? quinn.champion_id : res.champions[0]?.champion_id ?? null;
@@ -86,30 +104,30 @@ export default function App() {
   };
 
   const handleTabChange = (tab: AppTab) => {
-    const prevTab = activeTab;
     setActiveTab(tab);
     if (tab === "guide" || tab === "champion") {
-      if (tab === "guide" && myRole === "ALL") setMyRole("TOP");
-      if (myChampionId === null && meta?.champions.length) {
+      if (tab === "guide" && focusedRole === "ALL") setFocusedRole("TOP");
+      if (focusedChampionId === null && meta?.champions.length) {
         const quinn = meta.champions.find((c) => c.name.toLowerCase() === "quinn");
-        setMyChampionId(quinn ? quinn.champion_id : meta.champions[0].champion_id);
+        setFocusedChampionId(quinn ? quinn.champion_id : meta.champions[0].champion_id);
       }
-    } else if (tab === "history" && prevTab === "guide") {
-      setMyChampionId(null);
-      setMyRole("ALL");
+    } else {
+      setGlobalChampionId(null);
+      setGlobalRole("ALL");
+      setGlobalQueueIds("ALL");
     }
   };
 
   const handleJumpToMatchup = (champId: number, role: string, enemyId: number) => {
-    setMyChampionId(champId);
-    setMyRole(role === "UNKNOWN" ? "TOP" : role);
+    setFocusedChampionId(champId);
+    setFocusedRole(role === "UNKNOWN" ? "TOP" : role);
     setEnemyChampionId(enemyId);
     setActiveTab("guide");
   };
 
   const handleJumpToChampion = (champId: number, role: string) => {
-    setMyChampionId(champId);
-    setMyRole(role === "UNKNOWN" ? "ALL" : role);
+    setFocusedChampionId(champId);
+    setFocusedRole(role === "UNKNOWN" ? "ALL" : role);
     setActiveTab("champion");
   };
 
@@ -190,8 +208,9 @@ export default function App() {
                 selectedPuuids={selectedPuuids}
                 refreshToken={refreshToken}
                 onResetFilters={() => {
-                  setMyChampionId(null);
-                  setMyRole("ALL");
+                  setGlobalChampionId(null);
+                  setGlobalRole("ALL");
+                  setGlobalQueueIds("ALL");
                 }}
                 onJumpToMatchup={handleJumpToMatchup}
                 onJumpToChampion={handleJumpToChampion}

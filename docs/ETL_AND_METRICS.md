@@ -222,10 +222,10 @@ Let:
 
 | Individual Performance | Bayesian WR $\ge 50\%$ | Bayesian WR $< 50\%$ |
 | :--- | :--- | :--- |
-| **High Performance** | **`Core`** — Prioritize / Primary climb pick | **`Infravalorado`** — High merit; fix closing or unlucky sample |
-| **Low Performance** | **`Inflado`** — Winning despite low impact (carried / volatile) | **`Cortar`** — Low impact & losing; drop from pool |
+| **High Performance** | **`Core`** — Prioritize / Primary climb pick | **`Underrated`** — High merit; fix closing or unlucky sample |
+| **Low Performance** | **`Inflated`** — Winning despite low impact (carried / volatile) | **`Drop`** — Low impact & losing; drop from pool |
 
-- **Confidence tiers:** `Alta` ($n \ge 15$), `Media` ($8 \le n < 15$), `Baja` ($n < 8$).
+- **Confidence tiers:** `High` ($n \ge 15$), `Medium` ($8 \le n < 15$), `Low` ($n < 8$).
 
 ---
 

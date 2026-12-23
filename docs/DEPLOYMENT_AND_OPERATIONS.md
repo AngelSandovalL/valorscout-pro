@@ -134,7 +134,7 @@ pytest -v
 | `tests/test_pipeline.py` | `compute_absolute_lp` monotonicity, `init_database`, `seed_demo` Bronze -> Silver -> Impact Score pipeline, Gold SQL views, review submission + guide append, and SQL `CHECK` constraint enforcement. |
 | `tests/test_api.py` | End-to-end FastAPI `TestClient` tests covering `/api/health`, `/api/meta`, `/api/matchup`, `PUT /api/matchup/guide`, `/api/reviews`, `/api/matches/{id}/scoreboard`, `/api/reviews/dismiss-pending`, `/api/analytics`, `/api/champion-analytics`, multi-account filtering (`puuids`), account deactivation/reactivation, and orphan-pruning deletion. |
 | `tests/test_import_quinnad.py` | Generic CSV matchup importer, QuinnAD multi-row workbook parser, keystone tab cross-referencing, and default non-overwrite preservation. |
-| `tests/test_champion_scoring.py` | Empirical Bayes shrinkage against small-sample flukes, merit-weighted `deserved_wr` and `wr_luck_gap`, `mastery_score` ordering, and exact 4-quadrant (`Core`, `Infravalorado`, `Inflado`, `Cortar`) classification. |
+| `tests/test_champion_scoring.py` | Empirical Bayes shrinkage against small-sample flukes, merit-weighted `deserved_wr` and `wr_luck_gap`, `mastery_score` ordering, and exact 4-quadrant (`Core`, `Underrated`, `Inflated`, `Drop`) classification. |
 
 ---
 

@@ -65,8 +65,8 @@ def test_small_sample_shrinkage_prevents_fluke_top_rank() -> None:
     scores = {s.champion_name: s for s in score_champion_pool(rows, min_games=1)}
     assert scores["Nautilus"].mastery_score > scores["Braum"].mastery_score
     assert scores["Braum"].bayes_wr < 60.0  # shrunk heavily from 100%
-    assert scores["Nautilus"].confidence == "Alta"
-    assert scores["Braum"].confidence == "Baja"
+    assert scores["Nautilus"].confidence == "High"
+    assert scores["Braum"].confidence == "Low"
 
 
 def test_high_impact_otp_beats_carried_high_wr_pick_and_quadrants_match() -> None:
@@ -85,7 +85,7 @@ def test_high_impact_otp_beats_carried_high_wr_pick_and_quadrants_match() -> Non
                 gd14=800,
             )
         )
-    # Infravalorado: High impact + unlucky 40% WR (lots of Team Gap losses)
+    # Underrated: High impact + unlucky 40% WR (lots of Team Gap losses)
     for i in range(20):
         w = 1 if i < 8 else 0
         rows.append(
@@ -99,7 +99,7 @@ def test_high_impact_otp_beats_carried_high_wr_pick_and_quadrants_match() -> Non
                 gd14=150,
             )
         )
-    # Inflado: Low impact + lucky 65% WR (Carried by Team)
+    # Inflated: Low impact + lucky 65% WR (Carried by Team)
     for i in range(20):
         w = 1 if i < 13 else 0
         rows.append(
@@ -113,7 +113,7 @@ def test_high_impact_otp_beats_carried_high_wr_pick_and_quadrants_match() -> Non
                 gd14=-400,
             )
         )
-    # Cortar: Low impact + low WR
+    # Drop: Low impact + low WR
     for i in range(15):
         w = 1 if i < 4 else 0
         rows.append(
@@ -131,9 +131,9 @@ def test_high_impact_otp_beats_carried_high_wr_pick_and_quadrants_match() -> Non
     scores = {s.champion_name: s for s in score_champion_pool(rows, min_games=5)}
 
     assert scores["Quinn"].quadrant == "Core"
-    assert scores["Rakan"].quadrant == "Infravalorado"
-    assert scores["Locke"].quadrant == "Inflado"
-    assert scores["Master Yi"].quadrant == "Cortar"
+    assert scores["Rakan"].quadrant == "Underrated"
+    assert scores["Locke"].quadrant == "Inflated"
+    assert scores["Master Yi"].quadrant == "Drop"
 
     # Rakan (high impact, unlucky losses) must outscore Locke (carried 65% WR)
     assert scores["Rakan"].mastery_score > scores["Locke"].mastery_score

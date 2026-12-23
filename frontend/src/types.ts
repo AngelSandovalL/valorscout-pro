@@ -222,7 +222,7 @@ export interface RankSnapshot {
   captured_at: string;
 }
 
-export type ChampionQuadrant = "Core" | "Infravalorado" | "Inflado" | "Cortar";
+export type ChampionQuadrant = "Core" | "Underrated" | "Inflated" | "Drop";
 
 export interface ChampionMatrixPoint {
   champion_id: number | null;
@@ -246,7 +246,7 @@ export interface ChampionMatrixPoint {
   lane_score: number;
   mastery_score: number;
   quadrant: ChampionQuadrant;
-  confidence: "Alta" | "Media" | "Baja";
+  confidence: "High" | "Medium" | "Low";
   avg_kills: number;
   avg_deaths: number;
   avg_assists: number;
@@ -289,7 +289,7 @@ export interface AnalyticsResponse {
     bayes_wr?: number | null;
     delta_impact?: number | null;
     top4_pct?: number | null;
-    confidence?: "Alta" | "Media" | "Baja" | null;
+    confidence?: "High" | "Medium" | "Low" | null;
   }[];
   champion_matrix: ChampionMatrixPoint[];
   best_matchups: {

@@ -386,7 +386,7 @@ export function AnalyticsTab({
                             row.delta_impact >= 0 ? "text-emerald-400" : "text-rose-400"
                           }`}
                         >
-                          {row.delta_impact >= 0 ? `+${row.delta_impact}` : row.delta_impact} rol
+                          {row.delta_impact >= 0 ? `+${row.delta_impact}` : row.delta_impact} role
                         </div>
                       )}
                     </td>

@@ -31,32 +31,32 @@ const QUADRANT_META: Record<
     bg: "bg-emerald-500/15",
     border: "border-emerald-500/40",
     text: "text-emerald-300",
-    shortDesc: "Alto Impacto + Alto WR",
+    shortDesc: "High Impact + High WR",
   },
-  Infravalorado: {
+  Underrated: {
     color: "#38bdf8",
     bg: "bg-sky-500/15",
     border: "border-sky-500/40",
     text: "text-sky-300",
-    shortDesc: "Alto Impacto + Bajo WR",
+    shortDesc: "High Impact + Low WR",
   },
-  Inflado: {
+  Inflated: {
     color: "#f59e0b",
     bg: "bg-amber-500/15",
     border: "border-amber-500/40",
     text: "text-amber-300",
-    shortDesc: "Bajo Impacto + Alto WR",
+    shortDesc: "Low Impact + High WR",
   },
-  Cortar: {
+  Drop: {
     color: "#f43f5e",
     bg: "bg-rose-500/15",
     border: "border-rose-500/40",
     text: "text-rose-300",
-    shortDesc: "Bajo Impacto + Bajo WR",
+    shortDesc: "Low Impact + Low WR",
   },
 };
 
-const QUADRANT_ORDER: ChampionQuadrant[] = ["Core", "Infravalorado", "Inflado", "Cortar"];
+const QUADRANT_ORDER: ChampionQuadrant[] = ["Core", "Underrated", "Inflated", "Drop"];
 
 const AXIS_CONFIG: Record<
   AxisMode,
@@ -74,54 +74,54 @@ const AXIS_CONFIG: Record<
   }
 > = {
   impact_bayes: {
-    label: "Impact vs. WR Bayes",
+    label: "Impact vs. Bayes WR",
     xKey: "impact_shrunk",
     yKey: "bayes_wr",
-    xLabel: "Impacto Suavizado (0–100)",
-    yLabel: "Win Rate Bayes (%)",
+    xLabel: "Smoothed Impact (0–100)",
+    yLabel: "Bayesian Win Rate (%)",
     xRef: 55,
     yRef: 50,
     xUnit: "",
     yUnit: "%",
     corners: {
-      tr: "CORE · Priorizar",
-      br: "INFRAVALORADO · Mejorar cierre",
-      tl: "INFLADO · Carreado / Cuidado",
-      bl: "CORTAR · Evitar",
+      tr: "CORE · Prioritize",
+      br: "UNDERRATED · Fix Closing",
+      tl: "INFLATED · Carried / Caution",
+      bl: "DROP · Avoid",
     },
   },
   delta_bayes: {
-    label: "ΔImpact vs. Rol",
+    label: "ΔImpact vs. Role",
     xKey: "delta_impact",
     yKey: "bayes_wr",
-    xLabel: "ΔImpacto vs. Promedio de tu Rol",
-    yLabel: "Win Rate Bayes (%)",
+    xLabel: "ΔImpact vs. Role Average",
+    yLabel: "Bayesian Win Rate (%)",
     xRef: 0,
     yRef: 50,
     xUnit: "",
     yUnit: "%",
     corners: {
-      tr: "SOBRESALE EN SU ROL · Priorizar",
-      br: "BUEN IMPACTO EN ROL · Sin convertir",
-      tl: "DEBAJO DE TU ROL · Ganando igual",
-      bl: "DEBAJO DE TU ROL · Cortar",
+      tr: "OUTPERFORMS ROLE · Prioritize",
+      br: "STRONG ROLE IMPACT · Low Conversion",
+      tl: "BELOW ROLE AVG · Still Winning",
+      bl: "BELOW ROLE AVG · Drop",
     },
   },
   deserved_raw: {
-    label: "Deserved WR vs. Real",
+    label: "Deserved vs. Actual WR",
     xKey: "deserved_wr",
     yKey: "raw_wr",
-    xLabel: "Deserved WR (Mérito %)",
-    yLabel: "Win Rate Real (%)",
+    xLabel: "Deserved WR (Merit %)",
+    yLabel: "Actual Win Rate (%)",
     xRef: 50,
     yRef: 50,
     xUnit: "%",
     yUnit: "%",
     corners: {
-      tr: "MERECE Y GANA · Core",
-      br: "MALA SUERTE / CIERRE · Merece más",
-      tl: "RACHA / CARREADO · Gana más de lo merecido",
-      bl: "BAJO MÉRITO Y WR · Cortar",
+      tr: "EARNED WINS · Core",
+      br: "UNLUCKY / CLOSING · Deserves More",
+      tl: "STREAK / CARRIED · Winning Above Merit",
+      bl: "LOW MERIT & WR · Drop",
     },
   },
 };
@@ -167,9 +167,9 @@ export function QuadrantMatrixCard({
   const quadrantCounts = useMemo(() => {
     const counts: Record<ChampionQuadrant, number> = {
       Core: 0,
-      Infravalorado: 0,
-      Inflado: 0,
-      Cortar: 0,
+      Underrated: 0,
+      Inflated: 0,
+      Drop: 0,
     };
     for (const p of minFiltered) {
       counts[p.quadrant] = (counts[p.quadrant] || 0) + 1;
@@ -233,10 +233,10 @@ export function QuadrantMatrixCard({
         <div>
           <div className="flex items-center gap-2 text-sm font-extrabold text-white">
             <Compass className="h-4 w-4 text-emerald-400" />
-            <span>Champion Mastery Matrix (4 Cuadrantes)</span>
+            <span>Champion Mastery Matrix (4 Quadrants)</span>
           </div>
           <p className="mt-0.5 text-[11px] text-slate-400">
-            Sin sesgo de WR ni muestras cortas · Tamaño = partidas · Clic en un campeón para abrir{" "}
+            No WR or small-sample bias · Size = games · Click a champion to open{" "}
             <span className="text-slate-200">Champion Lab</span>
           </p>
         </div>
@@ -426,7 +426,7 @@ export function QuadrantMatrixCard({
                         <span className="font-bold text-slate-200">{d.top4_pct}%</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">WR Real</span>
+                        <span className="text-slate-400">Actual WR</span>
                         <span
                           className={`font-bold ${d.raw_wr >= 50 ? "text-emerald-400" : "text-rose-400"}`}
                         >
@@ -434,7 +434,7 @@ export function QuadrantMatrixCard({
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">WR Bayes</span>
+                        <span className="text-slate-400">Bayes WR</span>
                         <span className="font-bold text-slate-200">{d.bayes_wr}%</span>
                       </div>
                       <div className="flex justify-between">
@@ -442,7 +442,7 @@ export function QuadrantMatrixCard({
                         <span className="font-bold text-sky-300">{d.deserved_wr}%</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Impact (ΔRol)</span>
+                        <span className="text-slate-400">Impact (ΔRole)</span>
                         <span className="font-bold text-slate-200">
                           {d.avg_impact} ({d.delta_impact >= 0 ? `+${d.delta_impact}` : d.delta_impact})
                         </span>

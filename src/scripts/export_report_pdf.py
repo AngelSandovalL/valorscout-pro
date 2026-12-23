@@ -24,9 +24,9 @@ DEFAULT_INPUT = PROJECT_ROOT / "reports" / "flex_team_scouting_report.md"
 
 QUADRANT_BADGES = {
     "Core": '<span class="badge badge-core">Core</span>',
-    "Infravalorado": '<span class="badge badge-infra">Infravalorado</span>',
-    "Inflado": '<span class="badge badge-inflado">Inflado</span>',
-    "Cortar": '<span class="badge badge-cortar">Cortar</span>',
+    "Underrated": '<span class="badge badge-infra">Underrated</span>',
+    "Inflated": '<span class="badge badge-inflado">Inflated</span>',
+    "Drop": '<span class="badge badge-cortar">Drop</span>',
 }
 
 
@@ -213,7 +213,7 @@ def markdown_to_html(md_text: str, title: str = "Scouting Report") -> str:
 
     body_html = "\n".join(out)
     return f"""<!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <title>{html.escape(title)}</title>
@@ -222,7 +222,7 @@ def markdown_to_html(md_text: str, title: str = "Scouting Report") -> str:
       size: A4 portrait;
       margin: 14mm 12mm 16mm 12mm;
       @bottom-right {{
-        content: "Página " counter(page) " / " counter(pages);
+        content: "Page " counter(page) " / " counter(pages);
         font-size: 8.5pt;
         color: #64748b;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -431,17 +431,17 @@ def export_report(input_md: Path, output_pdf: Path) -> None:
     html_path.write_text(html_str, encoding="utf-8")
 
     if _try_weasyprint(html_str, output_pdf):
-        print(f"PDF generado con WeasyPrint -> {output_pdf}")
+        print(f"PDF generated with WeasyPrint -> {output_pdf}")
         return
 
     browser = _try_headless_browser(html_path, output_pdf)
     if browser:
-        print(f"PDF generado con {browser} (headless) -> {output_pdf}")
+        print(f"PDF generated with {browser} (headless) -> {output_pdf}")
         return
 
-    print(f"Se generó el HTML listo para imprimir -> {html_path}")
-    print("No se encontró WeasyPrint ni Chrome/Chromium en PATH para generar el PDF automáticamente.")
-    print("Instala WeasyPrint con Mamba y vuelve a ejecutar:")
+    print(f"Print-ready HTML generated -> {html_path}")
+    print("Neither WeasyPrint nor Chrome/Chromium was found in PATH to auto-generate the PDF.")
+    print("Install WeasyPrint with Mamba and run again:")
     print("  mamba install -c conda-forge weasyprint")
     print("  python -m src.scripts.export_report_pdf")
 

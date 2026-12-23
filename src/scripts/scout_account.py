@@ -230,7 +230,7 @@ def scout_account(
     print(f"\n--- {scope_lbl} [sorted by: {sort_by}] ---")
     print(
         f"  {'Champion':<14} {'Role':<7} | {'G':>2} | {'Score':>5} | {'Quadrant':<13} | "
-        f"{'WR%':>5} {'DesWR':>5} | {'Imp':>4} {'dRol':>5} | {'Top4':>4} | {'G@14':>5} | {'K/D/A':<12}"
+        f"{'WR%':>5} {'DesWR':>5} | {'Imp':>4} {'dRole':>5} | {'Top4':>4} | {'G@14':>5} | {'K/D/A':<12}"
     )
     print("  " + "-" * 102)
     for cs in displayed:
@@ -246,10 +246,10 @@ def scout_account(
     quad_pool = [s for s in scored if s.games >= max(effective_min, 5)] or scored
     print("\n--- QUADRANT SUMMARY (2x2 Matrix: Impact vs. Bayesian WR) ---")
     for q_name, desc in [
-        ("Core", "Alto Impact + Alto WR (Priorizar)"),
-        ("Infravalorado", "Alto Impact + Bajo WR (Mala suerte / mejorar cierre)"),
-        ("Inflado", "Bajo Impact + Alto WR (Carreado / cuidado)"),
-        ("Cortar", "Bajo Impact + Bajo WR (Evitar)"),
+        ("Core", "High Impact + High WR (Prioritize)"),
+        ("Underrated", "High Impact + Low WR (Unlucky / fix closing)"),
+        ("Inflated", "Low Impact + High WR (Carried / caution)"),
+        ("Drop", "Low Impact + Low WR (Avoid)"),
     ]:
         items = [s for s in quad_pool if s.quadrant == q_name]
         names = ", ".join(

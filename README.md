@@ -9,7 +9,7 @@ A full-stack **Python (FastAPI + SQLite Medallion Pipeline) + React (TypeScript 
 1. **Matchup Guide:** Live-editable tactical handbook per `(My Champion, Role, Enemy Champion)` enriched with Riot Data Dragon icons (keystones, rune trees, summoner spells, starters, core & situational items), automated SQL performance stats, best historical setups, and matchup history.
 2. **Champion Lab:** Automated strengths & weaknesses coach diagnostics, 6-pillar Wins-vs-Losses radar chart, 10-metric Win-vs-Loss gap table, `@14m` lead conversion, win rate by game duration, loss anatomy, keystone/item win rates, and clickable opponent breakdowns.
 3. **Review Queue:** Automated post-match report card (supporting Season 16 `role_bound_item` boots slot), 10-player role-weighted **Impact Scoreboard (`0–100`)**, structured 5-question pill form with optional *"Append to Guide"*, and non-destructive backlog clearing (`dismissed_match_reviews`).
-4. **Climb Analytics:** Multi-account KPIs, Solo/Duo & Flex LP progression curves, interactive **4-Quadrant Champion Mastery Matrix** (`Core`, `Infravalorado`, `Inflado`, `Cortar`) powered by Empirical Bayes shrinkage and merit-based **Deserved WR**, sortable Champion & Role Pool, best/worst matchups, trends, and review-tag correlations.
+4. **Climb Analytics:** Multi-account KPIs, Solo/Duo & Flex LP progression curves, interactive **4-Quadrant Champion Mastery Matrix** (`Core`, `Underrated`, `Inflated`, `Drop`) powered by Empirical Bayes shrinkage and merit-based **Deserved WR**, sortable Champion & Role Pool, best/worst matchups, trends, and review-tag correlations.
 
 ---
 

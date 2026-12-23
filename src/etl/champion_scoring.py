@@ -8,7 +8,7 @@ Output fields are also directly ready for 2D quadrant scatter plots:
   - X-axis: `impact_shrunk` (or `delta_impact` vs role baseline)
   - Y-axis: `bayes_wr` (or `deserved_wr`)
   - Size  : `games`
-  - Group : `quadrant` ("Core" | "Infravalorado" | "Inflado" | "Cortar")
+  - Group : `quadrant` ("Core" | "Underrated" | "Inflated" | "Drop")
 """
 
 from __future__ import annotations
@@ -65,8 +65,8 @@ class ChampionScore:
     avg_gd14: float | None
     lane_score: float          # 0..100 laning + non-lane-mistake stability
     mastery_score: float       # 0..100 main composite score (Option 1 + Option 3)
-    quadrant: str              # "Core" | "Infravalorado" | "Inflado" | "Cortar"
-    confidence: str            # "Alta" | "Media" | "Baja"
+    quadrant: str              # "Core" | "Underrated" | "Inflated" | "Drop"
+    confidence: str            # "High" | "Medium" | "Low"
     avg_kills: float
     avg_deaths: float
     avg_assists: float
@@ -90,10 +90,10 @@ def _match_merit(row: Mapping[str, Any]) -> float:
 
 def _confidence_label(games: int) -> str:
     if games >= 15:
-        return "Alta"
+        return "High"
     if games >= 8:
-        return "Media"
-    return "Baja"
+        return "Medium"
+    return "Low"
 
 
 def _classify_quadrant(
@@ -115,10 +115,10 @@ def _classify_quadrant(
     if high_perf and high_wr:
         return "Core"
     if high_perf and not high_wr:
-        return "Infravalorado"
+        return "Underrated"
     if not high_perf and high_wr:
-        return "Inflado"
-    return "Cortar"
+        return "Inflated"
+    return "Drop"
 
 
 def score_champion_pool(
