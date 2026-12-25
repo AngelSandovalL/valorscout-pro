@@ -953,6 +953,7 @@ def create_app(db_path: Path = DEFAULT_DB_PATH) -> FastAPI:
             if frame.empty:
                 return {k: 0.0 for k in ("Laning", "Survivability", "Damage", "Tempo & KP", "Objectives", "Vision")}
             gd14 = float(frame["gold_diff_at_14"].dropna().mean()) if frame["gold_diff_at_14"].notna().any() else 0.0
+            xpd14 = float(frame["xp_diff_at_14"].dropna().mean()) if frame["xp_diff_at_14"].notna().any() else 0.0
             kda = float(frame["kda_ratio"].mean())
             deaths = float(frame["deaths"].mean())
             dpm = float(frame["dmg_per_min"].mean())
@@ -961,10 +962,14 @@ def create_app(db_path: Path = DEFAULT_DB_PATH) -> FastAPI:
             obj_pm = float((frame["obj_turret_dmg"] / frame["duration_min"]).mean())
             vpm = float(frame["vision_per_min"].mean())
 
-            laning_s = _clamp(50.0 + (gd14 / 32.0))
+            laning_s = _clamp(
+                50.0 + (gd14 / 20.0) + (xpd14 / 35.0)
+                if is_support
+                else 50.0 + (gd14 / 32.0)
+            )
             surv_s = _clamp(45.0 + kda * 11.0 - max(0.0, deaths - 3.5) * 6.5)
             dmg_s = _clamp((dpm / (420.0 if is_support else 850.0)) * 85.0)
-            tempo_s = _clamp((kp / 0.65) * 65.0 + min(35.0, roams * 10.5))
+            tempo_s = _clamp((kp / 0.65) * 65.0 + min(35.0, roams * (7.5 if is_support else 10.5)))
             obj_s = _clamp((obj_pm / (160.0 if is_support else 460.0)) * 85.0)
             vis_s = _clamp((vpm / (2.0 if is_support else 1.05)) * 80.0)
             return {
@@ -1096,7 +1101,8 @@ def create_app(db_path: Path = DEFAULT_DB_PATH) -> FastAPI:
                 }
             )
 
-        if not is_support and (summary["avg_roam_takedowns"] or 0) >= 2.0:
+        roam_strength_threshold = 3.0 if is_support else 2.0
+        if (summary["avg_roam_takedowns"] or 0) >= roam_strength_threshold:
             strengths.append(
                 {
                     "title": "High Map & Roam Pressure",

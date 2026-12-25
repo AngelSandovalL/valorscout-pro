@@ -63,11 +63,11 @@ def _is_in_assigned_lane(role: str, x: int, y: int) -> bool:
     """Return True if (x, y) on Summoner's Rift lies inside the player's home lane."""
     if role == "TOP":
         return (x < 4300 and y > 4000) or (y > 10700 and x < 11000)
-    if role == "BOTTOM":
+    if role in ("BOTTOM", "UTILITY"):
         return (y < 4300 and x > 4000) or (x > 10700 and y < 11000)
     if role == "MIDDLE":
         return abs(x - y) < 2300 and 3400 < x < 11600 and 3400 < y < 11600
-    # Junglers & Supports roam by design; treat river/lanes conservatively
+    # Junglers roam across the entire map by design
     return True
 
 
@@ -157,12 +157,12 @@ def _parse_timeline(
                     if (x > 0 or y > 0) and not _is_in_base(x, y):
                         if killer_id in participants_by_pid:
                             role = participants_by_pid[killer_id]["team_position"]
-                            if role in ("TOP", "MIDDLE", "BOTTOM") and not _is_in_assigned_lane(role, x, y):
+                            if role in ("TOP", "MIDDLE", "BOTTOM", "UTILITY") and not _is_in_assigned_lane(role, x, y):
                                 roam_kills[killer_id] += 1
                         for aid in assists:
                             if aid in participants_by_pid:
                                 role = participants_by_pid[aid]["team_position"]
-                                if role in ("TOP", "MIDDLE", "BOTTOM") and not _is_in_assigned_lane(role, x, y):
+                                if role in ("TOP", "MIDDLE", "BOTTOM", "UTILITY") and not _is_in_assigned_lane(role, x, y):
                                     roam_assists[aid] += 1
 
             # First turret destroyed by each team

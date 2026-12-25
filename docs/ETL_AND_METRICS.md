@@ -93,12 +93,12 @@ Implemented in [silver_transform.py](../src/etl/silver_transform.py).
 4. **First Turret Timing (`first_tower_sec`):**
    Tracks the earliest `BUILDING_KILL` event with `buildingType == "TOWER_BUILDING"` per destroying team (inverting Riot's `teamId`, which indicates the team that *lost* the tower).
 5. **Coordinate-Based Roam Detection (`4:00–20:00` / `240,000–1,200,000 ms`):**
-   Evaluates `CHAMPION_KILL` events for laners (`TOP`, `MIDDLE`, `BOTTOM`) whose `(x, y)` coordinates on Summoner's Rift (`0..15000`) are **outside both fountains** and **outside their assigned home lane**:
+   Evaluates `CHAMPION_KILL` events for laners and supports (`TOP`, `MIDDLE`, `BOTTOM`, `UTILITY`) whose `(x, y)` coordinates on Summoner's Rift (`0..15000`) are **outside both fountains** and **outside their assigned home lane**:
    - **Base exclusion (`_is_in_base`):** $(x < 3300 \land y < 3300) \lor (x > 11500 \land y > 11500)$
    - **TOP home lane:** $(x < 4300 \land y > 4000) \lor (y > 10700 \land x < 11000)$
-   - **BOTTOM home lane:** $(y < 4300 \land x > 4000) \lor (x > 10700 \land y < 11000)$
+   - **BOTTOM / UTILITY home lane:** $(y < 4300 \land x > 4000) \lor (x > 10700 \land y < 11000)$
    - **MIDDLE home lane:** $|x - y| < 2300 \land 3400 < x < 11600 \land 3400 < y < 11600$
-   - **JUNGLE / UTILITY:** Exempt (always treated as in-role since roaming is intrinsic).
+   - **JUNGLE:** Exempt (always treated as in-role since junglers roam across the entire map by design).
    - Kills outside home lane increment `roam_kills`; assists increment `roam_assists`.
 
 ---
@@ -248,14 +248,14 @@ Every axis is clamped to $[10.0,\ 100.0]$ using role-aware denominators (`is_sup
 
 | Pillar | Formula |
 | :--- | :--- |
-| **Laning** | $\text{clamp}(50 + \overline{\text{GD@14}} / 32)$ |
+| **Laning** | $\text{clamp}(50 + \overline{\text{GD@14}} / 20 + \overline{\text{XPD@14}} / 35)$ *(Support)* · $\text{clamp}(50 + \overline{\text{GD@14}} / 32)$ *(Other roles)* |
 | **Survivability** | $\text{clamp}(45 + 11 \cdot \overline{\text{KDA}} - 6.5 \cdot \max(0, \overline{\text{deaths}} - 3.5))$ |
 | **Damage** | $\text{clamp}((\overline{\text{DPM}} / (420 \text{ if sup else } 850)) \cdot 85)$ |
-| **Tempo & KP** | $\text{clamp}((\overline{\text{KP}} / 0.65) \cdot 65 + \min(35, 10.5 \cdot \overline{\text{roams}}))$ |
+| **Tempo & KP** | $\text{clamp}((\overline{\text{KP}} / 0.65) \cdot 65 + \min(35, (7.5 \text{ if sup else } 10.5) \cdot \overline{\text{roams}}))$ |
 | **Objectives** | $\text{clamp}((\overline{\text{ObjTurretDmg/min}} / (160 \text{ if sup else } 460)) \cdot 85)$ |
 | **Vision** | $\text{clamp}((\overline{\text{Vision/min}} / (2.0 \text{ if sup else } 1.05)) \cdot 80)$ |
 
 #### Lead Conversion, Game Length & Coach Diagnostics
 - **Lead Conversion (`@14m`):** Buckets games into `Ahead (>= +500g)`, `Even (-499g to +499g)`, and `Behind (<= -500g)` and computes win rate per bucket.
 - **Game Length Buckets:** `Early (<25m)`, `Mid (25–32m)`, `Late (32m+)`.
-- **Automated Coach Cards (up to 5 strengths & 5 weaknesses):** Evaluates deterministic statistical thresholds on `avg_gold_diff_14` (`>= +350` vs `<= -250`), lead-conversion rate (`>= 70%` vs `< 55%`), average deaths (`<= 4.2` vs `>= 6.0` or loss death spike `>= +2.2`), roam takedowns (`>= 2.0/g` vs `< 0.8/g` for solo laners), early solo K/D (`>= 0.6` vs `>= 0.7`), average Impact (`>= 62.0`), control wards (`< 1.0/g`) / vision/min (`>= 1.6` sup / `0.95` non-sup), and early-vs-late fade (`>= 20%` WR drop after 32m).
+- **Automated Coach Cards (up to 5 strengths & 5 weaknesses):** Evaluates deterministic statistical thresholds on `avg_gold_diff_14` (`>= +350` vs `<= -250`), lead-conversion rate (`>= 70%` vs `< 55%`), average deaths (`<= 4.2` vs `>= 6.0` or loss death spike `>= +2.2`), roam takedowns (`>= 3.0/g` sup / `>= 2.0/g` non-sup strength vs `< 0.8/g` for solo laners), early solo K/D (`>= 0.6` vs `>= 0.7`), average Impact (`>= 62.0`), control wards (`< 1.0/g`) / vision/min (`>= 1.6` sup / `0.95` non-sup), and early-vs-late fade (`>= 20%` WR drop after 32m).

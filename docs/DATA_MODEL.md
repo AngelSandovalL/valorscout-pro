@@ -383,7 +383,7 @@ Minute-14 laning benchmarks and coordinate-based roam metrics per `(match_id, pu
 | `gold_at_14`, `xp_at_14`, `cs_at_14` | `INTEGER` | Nullable | Snapshot at frame 14 (or final frame if game ended between 10m and 14m). |
 | `gold_diff_at_14`, `xp_diff_at_14`, `cs_diff_at_14` | `INTEGER` | Nullable | Player's `@14m` metric minus lane opponent's `@14m` metric. |
 | `early_solo_kills`, `early_solo_deaths` | `INTEGER` | `NOT NULL DEFAULT 0` | Unassisted champion kills/deaths (`assistingParticipantIds` empty) before `14:00` (`<= 840,000 ms`). |
-| `roam_kills`, `roam_assists` | `INTEGER` | `NOT NULL DEFAULT 0` | Kills/assists between `4:00` and `20:00` outside home lane bounds and outside base fountains (`TOP`/`MIDDLE`/`BOTTOM` only). |
+| `roam_kills`, `roam_assists` | `INTEGER` | `NOT NULL DEFAULT 0` | Kills/assists between `4:00` and `20:00` outside home lane bounds and outside base fountains (`TOP`/`MIDDLE`/`BOTTOM`/`UTILITY`; Supports use `BOTTOM` lane bounds). |
 | `first_tower_sec` | `INTEGER` | Nullable | Match second when the participant's team destroyed their first turret. |
 
 #### `fact_rank_snapshots`
