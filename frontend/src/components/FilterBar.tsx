@@ -33,7 +33,7 @@ const QUEUE_OPTIONS = [
   { id: "420,440", label: "All Ranked" },
   { id: "420", label: "Solo/Duo" },
   { id: "440", label: "Flex" },
-  { id: "400,490,430,700", label: "Normals" },
+  { id: "400,480,490,430,700", label: "Normals" },
   { id: "450", label: "ARAM" },
 ];
 

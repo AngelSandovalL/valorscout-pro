@@ -12,6 +12,7 @@ data/*
 reports/
 context/
 SESSION_CONTEXT.md
+AGENTS.md
 
 # Secrets & environment (keep .env.example tracked)
 .env

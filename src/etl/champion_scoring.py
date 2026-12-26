@@ -15,7 +15,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import asdict, dataclass
+import math
 from typing import Any, Mapping, Sequence
+
+from src.config import BOT_QUEUE_IDS
 
 # Merit credit per match based on Silver game_classification (Option 2: Deserved WR)
 MERIT_WEIGHTS: dict[str, float] = {
@@ -28,12 +31,17 @@ MERIT_WEIGHTS: dict[str, float] = {
     "Tough Loss": 0.00,
 }
 
+# Minimum games required before assigning a quadrant (Core/Underrated/Inflated/Drop)
+MIN_QUADRANT_GAMES = 10
+
 # Empirical Bayes prior strengths (pseudo-games)
 PRIOR_WR_GAMES = 10.0
-PRIOR_DESERVED_GAMES = 8.0
-PRIOR_IMPACT_GAMES = 5.0
-PRIOR_TOP4_GAMES = 6.0
-PRIOR_STABILITY_GAMES = 5.0
+PRIOR_DESERVED_GAMES = 10.0
+PRIOR_IMPACT_GAMES = 10.0
+PRIOR_TOP4_GAMES = 10.0
+PRIOR_GD14_GAMES = 10.0
+PRIOR_STABILITY_GAMES = 10.0
+NEUTRAL_IMPACT_PRIOR = 50.0
 
 
 def _clamp(value: float, lo: float, hi: float) -> float:
@@ -65,7 +73,7 @@ class ChampionScore:
     avg_gd14: float | None
     lane_score: float          # 0..100 laning + non-lane-mistake stability
     mastery_score: float       # 0..100 main composite score (Option 1 + Option 3)
-    quadrant: str              # "Core" | "Underrated" | "Inflated" | "Drop"
+    quadrant: str | None       # "Core" | "Underrated" | "Inflated" | "Drop" | None (< MIN_QUADRANT_GAMES)
     confidence: str            # "High" | "Medium" | "Low"
     avg_kills: float
     avg_deaths: float
@@ -89,28 +97,36 @@ def _match_merit(row: Mapping[str, Any]) -> float:
 
 
 def _confidence_label(games: int) -> str:
-    if games >= 15:
+    if games >= 20:
         return "High"
-    if games >= 8:
+    if games >= MIN_QUADRANT_GAMES:
         return "Medium"
     return "Low"
 
 
 def _classify_quadrant(
+    games: int,
     impact_shrunk: float,
-    role_avg_impact: float,
+    delta_shrunk: float,
     bayes_wr: float,
-) -> str:
+) -> str | None:
     """Classify into 2x2 matrix: Individual Performance (X) vs Bayesian Win Conversion (Y).
 
-    A champion counts as high individual performance if either:
-      - Absolute shrunk impact >= 55.0 (consistently top-half lobby carry), OR
-      - Outperforms the player's own baseline in that role while staying >= 46.0.
+    Champions with fewer than MIN_QUADRANT_GAMES (10) return None rather than being
+    prematurely promoted to Core (or other quadrants) on noisy small samples.
+
+    A qualified champion counts as high individual performance if either:
+      - Smoothed absolute impact >= 55.0 without lagging far behind role avg (delta_shrunk >= -1.5), OR
+      - Outperforms the player's own baseline in that role (delta_shrunk > 0) while staying >= 52.0.
+    High WR requires strictly > 50.0% Bayesian WR (more wins than losses).
     """
-    high_perf = (impact_shrunk >= 55.0) or (
-        impact_shrunk >= role_avg_impact and impact_shrunk >= 46.0
+    if games < MIN_QUADRANT_GAMES:
+        return None
+
+    high_perf = (impact_shrunk >= 55.0 and delta_shrunk >= -1.5) or (
+        delta_shrunk > 0.0 and impact_shrunk >= 52.0
     )
-    high_wr = bayes_wr >= 50.0
+    high_wr = bayes_wr > 50.0
 
     if high_perf and high_wr:
         return "Core"
@@ -132,25 +148,31 @@ def score_champion_pool(
       total_damage_to_champions, game_duration_sec, kill_participation,
       impact_score, impact_rank, game_classification, gold_diff_at_14
     """
-    if not match_rows:
+    # Defense in depth: exclude Co-op vs. AI matches even if passed directly
+    bot_queues = set(BOT_QUEUE_IDS)
+    filtered_rows = [
+        r for r in match_rows
+        if r.get("queue_id") is None or int(r["queue_id"]) not in bot_queues
+    ]
+    if not filtered_rows:
         return []
 
-    # 1. Compute per-role baselines across the account's full match pool
+    # 1. Compute per-role baselines across the account's full PvP match pool
     role_impacts: dict[str, list[float]] = defaultdict(list)
-    for r in match_rows:
+    for r in filtered_rows:
         pos = str(r.get("team_position") or "UNKNOWN")
         imp = r.get("impact_score")
         if imp is not None:
             role_impacts[pos].append(float(imp))
 
     role_baseline_impact: dict[str, float] = {
-        pos: (sum(vals) / len(vals)) if vals else 50.0
+        pos: (sum(vals) / len(vals)) if vals else NEUTRAL_IMPACT_PRIOR
         for pos, vals in role_impacts.items()
     }
 
     # 2. Group matches by (champion_name, team_position)
     grouped: dict[tuple[str, str], list[Mapping[str, Any]]] = defaultdict(list)
-    for r in match_rows:
+    for r in filtered_rows:
         champ = str(r.get("champion_name") or "Unknown")
         pos = str(r.get("team_position") or "UNKNOWN")
         grouped[(champ, pos)].append(r)
@@ -173,19 +195,23 @@ def score_champion_pool(
         wr_luck_gap = raw_wr - deserved_wr
 
         # Impact & Role-Relative Impact (Option 1 + Option 3)
-        role_avg_imp = role_baseline_impact.get(pos, 50.0)
+        # Shrink absolute impact toward neutral lobby 50.0 so 1-game picks never inherit a high role baseline.
+        # Shrink role-relative delta separately toward 0.0.
+        role_avg_imp = role_baseline_impact.get(pos, NEUTRAL_IMPACT_PRIOR)
         imp_vals = [float(r["impact_score"]) for r in bucket if r.get("impact_score") is not None]
         if imp_vals:
             avg_impact = sum(imp_vals) / len(imp_vals)
-            impact_shrunk = (sum(imp_vals) + role_avg_imp * PRIOR_IMPACT_GAMES) / (
+            impact_shrunk = (sum(imp_vals) + NEUTRAL_IMPACT_PRIOR * PRIOR_IMPACT_GAMES) / (
                 len(imp_vals) + PRIOR_IMPACT_GAMES
             )
+            delta_impact = avg_impact - role_avg_imp
+            delta_shrunk = (len(imp_vals) * delta_impact) / (len(imp_vals) + PRIOR_IMPACT_GAMES)
         else:
-            avg_impact = role_avg_imp
-            impact_shrunk = role_avg_imp
+            avg_impact = NEUTRAL_IMPACT_PRIOR
+            impact_shrunk = NEUTRAL_IMPACT_PRIOR
+            delta_impact = 0.0
+            delta_shrunk = 0.0
 
-        delta_impact = avg_impact - role_avg_imp
-        delta_shrunk = impact_shrunk - role_avg_imp
         # Map delta_shrunk in [-15, +15] -> [0, 100] centered at 50
         role_rel_score = 50.0 + (50.0 / 15.0) * _clamp(delta_shrunk, -15.0, 15.0)
 
@@ -201,13 +227,15 @@ def score_champion_pool(
             top4_pct = 40.0
             top4_shrunk = 40.0
 
-        # Laning & Stability (@14m gold diff + avoiding Lane Mistakes)
-        avg_gd14 = _mean([r.get("gold_diff_at_14") for r in bucket])
-        gd14_norm = (
-            _clamp(50.0 + (avg_gd14 / 30.0), 0.0, 100.0)
-            if avg_gd14 is not None
-            else 50.0
-        )
+        # Laning & Stability (@14m gold diff shrunk toward 0 + avoiding Lane Mistakes)
+        gd14_vals = [float(r["gold_diff_at_14"]) for r in bucket if r.get("gold_diff_at_14") is not None]
+        if gd14_vals:
+            avg_gd14 = sum(gd14_vals) / len(gd14_vals)
+            gd14_shrunk = sum(gd14_vals) / (len(gd14_vals) + PRIOR_GD14_GAMES)
+            gd14_norm = _clamp(50.0 + (gd14_shrunk / 30.0), 0.0, 100.0)
+        else:
+            avg_gd14 = None
+            gd14_norm = 50.0
         lane_mistakes = sum(
             1 for r in bucket if r.get("game_classification") == "Lane Mistake"
         )
@@ -221,17 +249,22 @@ def score_champion_pool(
         # Final Weighted Mastery Score (0..100):
         #   35% Absolute Shrunk Impact + 15% Role-Relative Impact = 50% Individual Impact
         #   20% Bayesian WR + 15% Top-4 Consistency + 15% Laning/Stability
-        mastery_score = _clamp(
+        #   Damped toward 50.0 below MIN_QUADRANT_GAMES so small-sample hot streaks don't outrank proven mains.
+        raw_mastery = (
             0.35 * impact_shrunk
             + 0.15 * role_rel_score
             + 0.20 * bayes_wr
             + 0.15 * top4_shrunk
-            + 0.15 * lane_score,
+            + 0.15 * lane_score
+        )
+        sample_confidence = min(1.0, math.sqrt(n / float(MIN_QUADRANT_GAMES)))
+        mastery_score = _clamp(
+            50.0 + sample_confidence * (raw_mastery - 50.0),
             0.0,
             100.0,
         )
 
-        quadrant = _classify_quadrant(impact_shrunk, role_avg_imp, bayes_wr)
+        quadrant = _classify_quadrant(n, impact_shrunk, delta_shrunk, bayes_wr)
         confidence = _confidence_label(n)
 
         # Standard descriptive stats

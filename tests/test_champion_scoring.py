@@ -13,10 +13,12 @@ def _make_match(
     rank: int,
     cls: str,
     gd14: int = 0,
+    queue_id: int = 420,
 ) -> dict:
     return {
         "champion_name": champ,
         "team_position": role,
+        "queue_id": queue_id,
         "win": win,
         "kills": 6 if role != "UTILITY" else 2,
         "deaths": 4,
@@ -48,6 +50,19 @@ def test_small_sample_shrinkage_prevents_fluke_top_rank() -> None:
                 gd14=400,
             )
         )
+    # 4-game PvP hot streak: 100% WR, 88 impact, +2500 gd14 -> must not outrank 25g main or become Core
+    for _ in range(4):
+        rows.append(
+            _make_match(
+                "Mel",
+                "MIDDLE",
+                win=1,
+                impact=88.0,
+                rank=1,
+                cls="Hard Carried",
+                gd14=2500,
+            )
+        )
     # 2-game fluke: 100% WR, mediocre 52 impact
     for _ in range(2):
         rows.append(
@@ -63,15 +78,57 @@ def test_small_sample_shrinkage_prevents_fluke_top_rank() -> None:
         )
 
     scores = {s.champion_name: s for s in score_champion_pool(rows, min_games=1)}
+    assert scores["Nautilus"].mastery_score > scores["Mel"].mastery_score
     assert scores["Nautilus"].mastery_score > scores["Braum"].mastery_score
     assert scores["Braum"].bayes_wr < 60.0  # shrunk heavily from 100%
+    assert scores["Nautilus"].quadrant == "Core"
+    assert scores["Mel"].quadrant is None
+    assert scores["Braum"].quadrant is None
     assert scores["Nautilus"].confidence == "High"
+    assert scores["Mel"].confidence == "Low"
     assert scores["Braum"].confidence == "Low"
+
+
+def test_bot_queues_excluded_and_exact_50_wr_not_core() -> None:
+    rows = []
+    # 4 Co-op vs AI games on Talon must be ignored completely
+    for _ in range(4):
+        rows.append(
+            _make_match(
+                "Talon",
+                "MIDDLE",
+                win=1,
+                impact=95.0,
+                rank=1,
+                cls="Hard Carried",
+                gd14=5500,
+                queue_id=870,
+            )
+        )
+    # 10 games at exactly 50% WR (5W-5L) with high impact -> Underrated, not Core (requires WR > 50%)
+    for i in range(10):
+        w = 1 if i < 5 else 0
+        rows.append(
+            _make_match(
+                "Rakan",
+                "UTILITY",
+                win=w,
+                impact=66.0,
+                rank=2,
+                cls="Solid Win" if w else "Team Gap / Unlucky Loss",
+                gd14=100,
+            )
+        )
+
+    scores = {s.champion_name: s for s in score_champion_pool(rows, min_games=1)}
+    assert "Talon" not in scores
+    assert scores["Rakan"].bayes_wr == 50.0
+    assert scores["Rakan"].quadrant == "Underrated"
 
 
 def test_high_impact_otp_beats_carried_high_wr_pick_and_quadrants_match() -> None:
     rows = []
-    # Core: High impact + positive WR
+    # Core: High impact + strictly >50% WR (>=10g)
     for i in range(20):
         w = 1 if i < 11 else 0
         rows.append(
@@ -128,7 +185,7 @@ def test_high_impact_otp_beats_carried_high_wr_pick_and_quadrants_match() -> Non
             )
         )
 
-    scores = {s.champion_name: s for s in score_champion_pool(rows, min_games=5)}
+    scores = {s.champion_name: s for s in score_champion_pool(rows, min_games=10)}
 
     assert scores["Quinn"].quadrant == "Core"
     assert scores["Rakan"].quadrant == "Underrated"

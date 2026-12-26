@@ -135,6 +135,36 @@ def test_fastapi_endpoints_end_to_end(tmp_path: Path):
     assert analytics_all.status_code == 200
     assert analytics_all.json()["kpis"]["games"] == 18
 
+    # Verify Co-op vs. AI (bot queue 870) is excluded from vw_tracked_matches & all queues
+    from src.db.init_db import get_connection
+    with get_connection(db_path) as conn:
+        conn.execute(
+            "INSERT INTO raw_matches (match_id, routing_region, payload_json) VALUES (?, ?, ?);",
+            ("DEMO_BOT_870", "americas", "{}"),
+        )
+        conn.execute(
+            """
+            INSERT INTO fact_matches (
+                match_id, queue_id, game_version, patch, game_creation_ts, game_duration_sec, is_remake
+            ) VALUES (?, 870, '16.24', '16.24', 1730000000000, 780, 0);
+            """,
+            ("DEMO_BOT_870",),
+        )
+        conn.execute(
+            """
+            INSERT INTO fact_match_participants (
+                match_id, puuid, participant_id, is_tracked_account, team_id, champion_id, team_position,
+                win, kills, deaths, assists, cs_total, gold_earned, total_damage_to_champions,
+                damage_to_objectives, damage_to_turrets, vision_score, control_wards_bought,
+                kill_participation, impact_score, impact_rank, game_classification
+            ) VALUES (?, ?, 1, 1, 100, 133, 'MIDDLE', 1, 20, 0, 2, 110, 14000, 35000, 8000, 6000, 5, 0, 0.7, 98.0, 1, 'Hard Carried');
+            """,
+            ("DEMO_BOT_870", MAIN_PUUID),
+        )
+        conn.commit()
+    assert client.get("/api/analytics", params={"queue_ids": "ALL"}).json()["kpis"]["games"] == 18
+    assert client.get("/api/matches", params={"queue_ids": "ALL"}).json()["total"] == 18
+
     # Tab 4: Champion Performance Diagnostics
     champ_lab = client.get(
         "/api/champion-analytics",

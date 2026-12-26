@@ -26,6 +26,7 @@ TRACKED_QUEUES = {
     420: "Ranked Solo/Duo",
     440: "Ranked Flex",
     400: "Normal Draft",
+    480: "Swiftplay",
     490: "Swiftplay",
     430: "Normal Blind",
     450: "ARAM",
@@ -33,7 +34,8 @@ TRACKED_QUEUES = {
     1700: "Arena",
 }
 RANKED_QUEUE_IDS = (420, 440)
-NORMAL_SR_QUEUE_IDS = (400, 490, 430, 700)
+NORMAL_SR_QUEUE_IDS = (400, 480, 490, 430, 700)
+BOT_QUEUE_IDS = (830, 840, 850, 870, 880, 890)
 TRACKED_QUEUE_IDS = tuple(TRACKED_QUEUES.keys())
 
 # Riot platform -> regional routing mapping

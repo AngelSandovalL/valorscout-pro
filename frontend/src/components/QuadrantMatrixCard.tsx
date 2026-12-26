@@ -149,15 +149,20 @@ export function QuadrantMatrixCard({
   onJumpToChampion,
 }: QuadrantMatrixCardProps) {
   const [axisMode, setAxisMode] = useState<AxisMode>("impact_bayes");
-  const [minGames, setMinGames] = useState<number>(5);
+  const [minGames, setMinGames] = useState<number>(10);
   const [activeQuadrants, setActiveQuadrants] = useState<ChampionQuadrant[]>(QUADRANT_ORDER);
 
-  // If the account/queue has zero champions meeting minGames=5, automatically display all (1+)
+  // If the account/queue has zero champions meeting minGames, fall back cleanly to the highest available tier
   const maxGamesAvailable = useMemo(
     () => points.reduce((acc, p) => Math.max(acc, p.games), 0),
     [points],
   );
-  const effectiveMinGames = maxGamesAvailable >= minGames ? minGames : 1;
+  const effectiveMinGames =
+    maxGamesAvailable >= minGames
+      ? minGames
+      : maxGamesAvailable >= 5
+        ? 5
+        : 1;
 
   const minFiltered = useMemo(
     () => points.filter((p) => p.games >= effectiveMinGames),
@@ -172,22 +177,27 @@ export function QuadrantMatrixCard({
       Drop: 0,
     };
     for (const p of minFiltered) {
-      counts[p.quadrant] = (counts[p.quadrant] || 0) + 1;
+      if (p.quadrant) {
+        counts[p.quadrant] = (counts[p.quadrant] || 0) + 1;
+      }
     }
     return counts;
   }, [minFiltered]);
 
   const cfg = AXIS_CONFIG[axisMode];
+  const showingAllQuadrants = activeQuadrants.length === QUADRANT_ORDER.length;
 
   const plotData: PlotPoint[] = useMemo(() => {
     return minFiltered
-      .filter((p) => activeQuadrants.includes(p.quadrant))
+      .filter((p) =>
+        p.quadrant ? activeQuadrants.includes(p.quadrant) : showingAllQuadrants,
+      )
       .map((p) => ({
         ...p,
         xVal: Number(p[cfg.xKey] ?? 0),
         yVal: Number(p[cfg.yKey] ?? 0),
       }));
-  }, [minFiltered, activeQuadrants, cfg.xKey, cfg.yKey]);
+  }, [minFiltered, activeQuadrants, showingAllQuadrants, cfg.xKey, cfg.yKey]);
 
   const { xDomain, yDomain } = useMemo(() => {
     if (plotData.length === 0) {
@@ -263,7 +273,7 @@ export function QuadrantMatrixCard({
           {/* Min Games Filter */}
           <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1 text-[11px]">
             <span className="px-1.5 text-[10px] font-bold uppercase text-slate-500">Min G</span>
-            {[1, 3, 5, 10].map((mg) => {
+            {[1, 5, 10, 20].map((mg) => {
               const disabled = mg > 1 && maxGamesAvailable < mg;
               const isSelected = effectiveMinGames === mg;
               return (
@@ -389,7 +399,7 @@ export function QuadrantMatrixCard({
               content={({ active, payload }) => {
                 if (!active || !payload || !payload.length) return null;
                 const d = payload[0].payload as PlotPoint;
-                const qMeta = QUADRANT_META[d.quadrant];
+                const qMeta = d.quadrant ? QUADRANT_META[d.quadrant] : null;
                 return (
                   <div className="min-w-[230px] rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-xs shadow-2xl">
                     <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
@@ -404,16 +414,17 @@ export function QuadrantMatrixCard({
                         <div>
                           <div className="font-extrabold text-white">{d.champion_name}</div>
                           <div className="text-[10px] text-slate-400">
-                            {d.team_position} · {d.games}g ({d.wins}W-{d.games - d.wins}L) · Conf.{" "}
-                            {d.confidence}
+                            {d.team_position} · {d.games}g ({d.wins}W-{d.games - d.wins}L)
                           </div>
                         </div>
                       </div>
-                      <span
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${qMeta.bg} ${qMeta.border} ${qMeta.text}`}
-                      >
-                        {d.quadrant}
-                      </span>
+                      {d.quadrant && qMeta && (
+                        <span
+                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${qMeta.bg} ${qMeta.border} ${qMeta.text}`}
+                        >
+                          {d.quadrant}
+                        </span>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
@@ -475,7 +486,7 @@ export function QuadrantMatrixCard({
                   payload?: PlotPoint;
                 };
                 if (cx === undefined || cy === undefined || !payload) return <g />;
-                const color = QUADRANT_META[payload.quadrant].color;
+                const color = payload.quadrant ? QUADRANT_META[payload.quadrant].color : "#64748b";
                 const radius = Math.max(11, Math.min(23, 9 + Math.sqrt(payload.games) * 2.3));
                 const innerR = radius - 2;
                 const isHighlighted =

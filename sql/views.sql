@@ -18,6 +18,7 @@ SELECT
         WHEN 420 THEN 'Ranked Solo/Duo'
         WHEN 440 THEN 'Ranked Flex'
         WHEN 400 THEN 'Normal Draft'
+        WHEN 480 THEN 'Swiftplay'
         WHEN 490 THEN 'Swiftplay'
         WHEN 430 THEN 'Normal Blind'
         WHEN 450 THEN 'ARAM'
@@ -105,7 +106,8 @@ LEFT JOIN dismissed_match_reviews d
     ON d.match_id = p.match_id AND d.puuid = p.puuid
 WHERE a.is_active = 1
   AND p.is_tracked_account = 1
-  AND m.is_remake = 0;
+  AND m.is_remake = 0
+  AND m.queue_id NOT IN (830, 840, 850, 870, 880, 890);
 
 
 -- 2. Matchup summary: combines automated Silver stats with manual Gold guides

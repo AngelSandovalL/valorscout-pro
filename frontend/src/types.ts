@@ -245,7 +245,7 @@ export interface ChampionMatrixPoint {
   avg_gd14: number | null;
   lane_score: number;
   mastery_score: number;
-  quadrant: ChampionQuadrant;
+  quadrant: ChampionQuadrant | null;
   confidence: "High" | "Medium" | "Low";
   avg_kills: number;
   avg_deaths: number;

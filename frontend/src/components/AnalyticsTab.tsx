@@ -43,6 +43,7 @@ export function AnalyticsTab({
   const [lpQueue, setLpQueue] = useState<"RANKED_SOLO_5x5" | "RANKED_FLEX_SR">("RANKED_SOLO_5x5");
   const [matchupMode, setMatchupMode] = useState<"best" | "worst">("best");
   const [poolSort, setPoolSort] = useState<"score" | "games">("score");
+  const [poolMinGames, setPoolMinGames] = useState<number>(10);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,12 +82,21 @@ export function AnalyticsTab({
   if (!data) return null;
 
   const { kpis, latest_ranks, rank_history, champion_breakdown, champion_matrix, best_matchups, worst_matchups, match_trends, review_correlations } = data;
-  const sortedPool = [...champion_breakdown].sort((a, b) => {
-    if (poolSort === "score") {
-      return (b.mastery_score ?? 0) - (a.mastery_score ?? 0) || b.games - a.games;
-    }
-    return b.games - a.games || (b.mastery_score ?? 0) - (a.mastery_score ?? 0);
-  });
+  const poolMaxGames = champion_breakdown.reduce((acc, row) => Math.max(acc, row.games), 0);
+  const effectivePoolMinGames =
+    poolMaxGames >= poolMinGames
+      ? poolMinGames
+      : poolMaxGames >= 5
+        ? 5
+        : 1;
+  const sortedPool = champion_breakdown
+    .filter((row) => row.games >= effectivePoolMinGames)
+    .sort((a, b) => {
+      if (poolSort === "score") {
+        return (b.mastery_score ?? 0) - (a.mastery_score ?? 0) || b.games - a.games;
+      }
+      return b.games - a.games || (b.mastery_score ?? 0) - (a.mastery_score ?? 0);
+    });
   const activeRankSeries = rank_history[lpQueue] || [];
   const accountNames = Array.from(new Set(activeRankSeries.map((r) => r.account_display)));
 
@@ -278,34 +288,60 @@ export function AnalyticsTab({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Champion Breakdown */}
         <section className="overflow-hidden rounded-2xl border border-slate-800 bg-[#111827]/90 lg:col-span-6">
-          <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3">
             <div className="flex items-center gap-2 text-sm font-extrabold text-white">
               <Flame className="h-4 w-4 text-amber-400" />
               <span>Champion & Role Pool</span>
             </div>
-            <div className="flex gap-1 rounded-lg border border-slate-800 bg-slate-950 p-0.5">
-              <button
-                type="button"
-                onClick={() => setPoolSort("score")}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                  poolSort === "score"
-                    ? "bg-amber-500/20 text-amber-200"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                Mastery Score
-              </button>
-              <button
-                type="button"
-                onClick={() => setPoolSort("games")}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                  poolSort === "games"
-                    ? "bg-amber-500/20 text-amber-200"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                Games
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-950 p-0.5 text-[11px]">
+                <span className="px-1.5 text-[10px] font-bold uppercase text-slate-500">Min G</span>
+                {[1, 5, 10].map((mg) => {
+                  const disabled = mg > 1 && poolMaxGames < mg;
+                  const isSelected = effectivePoolMinGames === mg;
+                  return (
+                    <button
+                      key={mg}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => setPoolMinGames(mg)}
+                      className={`rounded-md px-2 py-0.5 font-bold transition ${
+                        isSelected
+                          ? "bg-amber-500/20 text-amber-200"
+                          : disabled
+                            ? "cursor-not-allowed text-slate-700"
+                            : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {mg}+
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-1 rounded-lg border border-slate-800 bg-slate-950 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPoolSort("score")}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
+                    poolSort === "score"
+                      ? "bg-amber-500/20 text-amber-200"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  Mastery Score
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPoolSort("games")}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
+                    poolSort === "games"
+                      ? "bg-amber-500/20 text-amber-200"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  Games
+                </button>
+              </div>
             </div>
           </div>
           <div className="max-h-96 overflow-y-auto">

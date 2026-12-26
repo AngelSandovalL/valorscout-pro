@@ -211,7 +211,7 @@ def scout_account(
         )
 
     # Weighted Champion Pool Ranking (Mastery Score = Option 1 + Option 3, Deserved WR = Option 2, Quadrants = Option 4)
-    effective_min = min_games if min_games is not None else (1 if show_all_champs else 5)
+    effective_min = min_games if min_games is not None else (1 if show_all_champs else 10)
     dict_rows = [dict(r) for r in rows]
     scored = score_champion_pool(dict_rows, min_games=effective_min)
     if not scored and effective_min > 1:
@@ -236,14 +236,15 @@ def scout_account(
     for cs in displayed:
         gd = f"{int(cs.avg_gd14):+d}" if cs.avg_gd14 is not None else "n/a"
         kda_txt = f"{cs.avg_kills:.1f}/{cs.avg_deaths:.1f}/{cs.avg_assists:.1f}"
+        quad_lbl = cs.quadrant or "—"
         print(
             f"  {cs.champion_name:<14} {cs.team_position:<7} | {cs.games:>2} | {cs.mastery_score:>5.1f} | "
-            f"{cs.quadrant:<13} | {cs.raw_wr:>4.1f}% {cs.deserved_wr:>4.1f}% | "
+            f"{quad_lbl:<13} | {cs.raw_wr:>4.1f}% {cs.deserved_wr:>4.1f}% | "
             f"{cs.avg_impact:>4.1f} {cs.delta_impact:>+5.1f} | {cs.top4_pct:>3.0f}% | {gd:>5} | {kda_txt:<12}"
         )
 
-    # Quadrant summary (using >= 5 games if available so the matrix stays clean)
-    quad_pool = [s for s in scored if s.games >= max(effective_min, 5)] or scored
+    # Quadrant summary (requires >= 10 games per champion)
+    quad_pool = [s for s in scored if s.quadrant is not None]
     print("\n--- QUADRANT SUMMARY (2x2 Matrix: Impact vs. Bayesian WR) ---")
     for q_name, desc in [
         ("Core", "High Impact + High WR (Prioritize)"),
