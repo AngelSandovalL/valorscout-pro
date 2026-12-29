@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, ClipboardCheck, Crosshair, History, KeyRound, RefreshCw, Shield } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardCheck, Crosshair, History, KeyRound, RefreshCw } from "lucide-react";
 
 export type AppTab = "guide" | "history" | "champion" | "reviews" | "analytics";
 
@@ -38,9 +38,11 @@ export function Navbar({
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/40 bg-gradient-to-br from-amber-500/20 to-sky-500/10 text-amber-300 shadow-inner">
-            <Shield className="h-5 w-5" />
-          </div>
+          <img
+            src="/favicon.svg"
+            alt="ValorScout Pro"
+            className="h-9 w-9 rounded-xl shadow-inner"
+          />
           <div>
             <div className="text-sm font-extrabold tracking-wide text-slate-100">
               VALORSCOUT <span className="text-amber-400">PRO</span>
